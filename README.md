@@ -1,4 +1,38 @@
-# Shavit Surf timer (CS:S ONLY) 
+# Shavit Surf Timer — KSF Fork (CS:S)
+
+Fork of [bhopppp/Shavit-Surf-Timer](https://github.com/bhopppp/Shavit-Surf-Timer) (based on [shavitush/bhoptimer](https://github.com/shavitush/bhoptimer)) updated for KSF timer accuracy and direct [`unofficial-ksf-zones`](https://github.com/trenttownsend/unofficial-ksf-zones) JSON support.
+
+## Changes vs upstream
+
+- **Sub-tick timer fix (`shavit-core.sp`):** Fixes the +1 tick (+0.015 s) off-by-one in `CalculateRunTime()` where `fZoneOffset[Zone_Start]` was added on top of an already-counted exit tick instead of subtracting `(1.0 - fZoneOffset[Zone_Start])`. Resets stage offsets on stage start and filters `TREnumTrigger()` by zone ID, track, and stage (taking the minimum fraction across multi-box zones) so overlapping triggers do not corrupt start/end offsets.
+- **Exact KSF zone boxes and higher limit (`shavit-zones.sp`, `zones.inc`):** Raises `MAX_ZONES` from `128` to `512` (the full KSF corpus reaches 285 boxes on a single map) and adds `ZF_ExactBox` and `ZF_Model` flags so JSON boxes use exact trigger bounds without Shavit's ±31 u Z shrink while keeping `!r`/`!s`/`!b` spawn heights on the floor.
+- **Pure-SourcePawn KSF JSON loader (`shavit-ksf-zones.sp`):** Loads zones, map edits (`max_speed`, `boosters`, `teleports`, `changed_triggers`, `changed_brushes`, `gravity`), and movement rules (`start_limit` 350/330/270, `hop_limit`, `nocrouch`, `starts_stop`) directly from `addons/sourcemod/data/unofficial-ksf-zones/zones/<map>.json` using pure-SourcePawn `sm-json` (no `ripext` required on Linux or Windows).
+
+## Setup with `unofficial-ksf-zones`
+
+1. Copy the compiled plugins (`shavit-core.smx`, `shavit-zones.smx`, `shavit-ksf-zones.smx`, and any other `shavit-*.smx` you use) into `cstrike/addons/sourcemod/plugins/`.
+2. Copy the `zones/` directory from [`unofficial-ksf-zones`](https://github.com/trenttownsend/unofficial-ksf-zones) to `cstrike/addons/sourcemod/data/unofficial-ksf-zones/zones/`.
+3. For current KSF physics, use [`trenttownsend/MomSurfFix`](https://github.com/trenttownsend/MomSurfFix) with:
+   ```cfg
+   sv_wallbug 0
+   sv_stopspeed 75
+   sv_autobunnyhopping 0
+   rngfix_uphill -1
+   ```
+
+### `shavit-ksf-zones` ConVars
+
+| ConVar | Default | Description |
+|---|---|---|
+| `shavit_ksf_enable` | `1` | Load map zones from JSON when a file exists for the current map |
+| `shavit_ksf_dir` | `unofficial-ksf-zones/zones` | Directory under `addons/sourcemod/data/` containing `<map>.json` |
+| `shavit_ksf_edits` | `1` | Apply `max_speed`, `boosters`, `teleports`, `changed_triggers`, `changed_brushes`, `gravity` |
+| `shavit_ksf_rules` | `1` | Enforce `start_limit` (350/330/270), `hop_limit`, `nocrouch`, `starts_stop` |
+| `shavit_ksf_unload_sql` | `1` | Replace SQL/prebuilt zones when a KSF JSON exists (preserves `Zone_CustomSpawn`) |
+
+---
+
+# Upstream Shavit Surf timer (CS:S ONLY) 
 
 #### 　[ Version 1.0.6 ](https://github.com/bhopppp/Shavit-Surf-Timer/releases/tag/v1.0.6)
 #### 　[( click to download )](https://github.com/bhopppp/Shavit-Surf-Timer/releases/download/v1.0.6/Shavit-SurfTimer-v1.0.6.zip)

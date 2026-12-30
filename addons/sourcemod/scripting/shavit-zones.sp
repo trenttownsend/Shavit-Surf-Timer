@@ -1070,6 +1070,11 @@ public any Native_AddZone(Handle plugin, int numParams)
 	AddVectors(cache.fCorner1, cache.fCorner2, gV_ZoneCenter[gI_MapZones]);
 	ScaleVector(gV_ZoneCenter[gI_MapZones], 0.5);
 
+	if (cache.iType == Zone_CustomSpawn)
+	{
+		gF_CustomSpawn[cache.iTrack] = cache.fDestination;
+	}
+
 	if (cache.iType == Zone_Start)
 	{
 		if(cache.iSpeedLimitFlags > gI_TrackStartZoneSpeedLimitFlags[cache.iTrack])
@@ -1562,12 +1567,35 @@ void FindEntitiesToHook(const char[] classname, int form)
 		char sOrigin[64];
 		EntToOriginHex(ent, sOrigin, false);
 
+		char modelname[64];
+		GetEntPropString(ent, Prop_Data, "m_ModelName", modelname, sizeof(modelname));
+
 		for (int i = 0; i < gI_MapZones; i++)
 		{
-			if (gA_ZoneCache[i].iEntity > 0 || gA_ZoneCache[i].iForm != form
-			||  !StrEqual(gA_ZoneCache[i].sTarget, (gA_ZoneCache[i].iFlags & ZF_Hammerid) ? hammerid :
-			        ((gA_ZoneCache[i].iFlags & ZF_Origin) ? sOrigin : targetname))
-			)
+			if (gA_ZoneCache[i].iEntity > 0 || gA_ZoneCache[i].iForm != form)
+			{
+				continue;
+			}
+
+			bool matched = false;
+			if (gA_ZoneCache[i].iFlags & ZF_Model)
+			{
+				matched = StrEqual(gA_ZoneCache[i].sTarget, modelname);
+			}
+			else if (gA_ZoneCache[i].iFlags & ZF_Hammerid)
+			{
+				matched = StrEqual(gA_ZoneCache[i].sTarget, hammerid);
+			}
+			else if (gA_ZoneCache[i].iFlags & ZF_Origin)
+			{
+				matched = StrEqual(gA_ZoneCache[i].sTarget, sOrigin);
+			}
+			else
+			{
+				matched = StrEqual(gA_ZoneCache[i].sTarget, targetname);
+			}
+
+			if (!matched)
 			{
 				continue;
 			}
@@ -1884,6 +1912,16 @@ public void SQL_RefreshZones_Callback(Database db, DBResultSet results, const ch
 		return;
 	}
 
+	bool bHasKsfZones = false;
+	for (int i = 0; i < gI_MapZones; i++)
+	{
+		if (StrEqual(gA_ZoneCache[i].sSource, "ksf"))
+		{
+			bHasKsfZones = true;
+			break;
+		}
+	}
+
 	while(results.FetchRow())
 	{
 		int type = results.FetchInt(0);
@@ -1897,6 +1935,11 @@ public void SQL_RefreshZones_Callback(Database db, DBResultSet results, const ch
 		if (type == Zone_CustomSpawn)
 		{
 			gF_CustomSpawn[track] = destination;
+			continue;
+		}
+
+		if (bHasKsfZones)
+		{
 			continue;
 		}
 
@@ -6725,14 +6768,30 @@ void SetZoneMinsMaxs(int zone)
 	float distance_y = Abs(gA_ZoneCache[zone].fCorner1[1] - gA_ZoneCache[zone].fCorner2[1]) / 2;
 	float distance_z = Abs(gA_ZoneCache[zone].fCorner1[2] - gA_ZoneCache[zone].fCorner2[2]) / 2;
 
+	float mins[3];
+	float maxs[3];
+
+	if (gA_ZoneCache[zone].iFlags & ZF_ExactBox)
+	{
+		mins[0] = -distance_x;
+		mins[1] = -distance_y;
+		mins[2] = -distance_z;
+
+		maxs[0] = distance_x;
+		maxs[1] = distance_y;
+		maxs[2] = distance_z;
+
+		SetEntPropVector(gA_ZoneCache[zone].iEntity, Prop_Send, "m_vecMins", mins);
+		SetEntPropVector(gA_ZoneCache[zone].iEntity, Prop_Send, "m_vecMaxs", maxs);
+		return;
+	}
+
 	float height = ((IsSource2013(gEV_Type))? 62.0:72.0) / 2;
 
-	float mins[3];
 	mins[0] = -distance_x;
 	mins[1] = -distance_y;
 	mins[2] = -distance_z + height;
 
-	float maxs[3];
 	maxs[0] = distance_x;
 	maxs[1] = distance_y;
 	maxs[2] = distance_z - height;
@@ -6936,7 +6995,8 @@ public void StartTouchPost(int entity, int other)
 							Call_PushCell(stage);
 							Call_Finish();							
 							
-							if((gA_ZoneCache[zone].iSpeedLimitFlags & ZSLF_NoVerticalSpeed) > 0)
+							if((gA_ZoneCache[zone].iSpeedLimitFlags & ZSLF_NoVerticalSpeed) > 0
+								|| (gA_ZoneCache[zone].iSpeedLimitFlags & (ZSLF_LimitSpeed|ZSLF_ReduceSpeed)) == 0)
 							{
 								Shavit_StartStageTimer(other, track, stage, true);
 							}

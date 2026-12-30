@@ -24,7 +24,7 @@
 #endif
 #define _shavit_zones_included
 
-#define MAX_ZONES 128
+#define MAX_ZONES 512
 #define MAX_STAGES 64
 
 enum
@@ -67,6 +67,8 @@ enum
 	ZF_OutputTargetname = (1 << 9), // output a targetname
 	ZF_OutputClassname = (1 << 10), // output a classname
 	ZF_OutputEndTouch = (1 << 11), // output on EndTouch
+	ZF_ExactBox = (1 << 12), // use fCorner1/fCorner2 directly as trigger AABB without Z height shrink
+	ZF_Model = (1 << 13), // sTarget is the entity's m_ModelName (e.g. "*156")
 };
 
 enum // Zone speed limit flag. Used by specify prestrafe limit to each stage zone. 

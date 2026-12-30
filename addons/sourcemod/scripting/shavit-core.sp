@@ -3429,7 +3429,7 @@ void StartTimer(int client, int track, bool force)
 		bDoPreStrafeCheck = (iSpeedLimitFlags & ZSLF_NoVerticalSpeed) > 0;
 	}
 
-	bDoPreStrafeCheck |= (!gA_Timers[client].bTimerEnabled && (iSpeedLimitFlags & (ZSLF_LimitSpeed|ZSLF_ReduceSpeed) > 0));
+	bDoPreStrafeCheck |= (!gA_Timers[client].bTimerEnabled && (iSpeedLimitFlags & (ZSLF_LimitSpeed|ZSLF_ReduceSpeed)) > 0);
 	
 	if (force || !bDoPreStrafeCheck || (fSpeed[2] == 0.0 && curVel <= fLimit && gA_Timers[client].bOnGround &&
 			  (curVel <= ClientMaxPrestrafe(client) || gA_Timers[client].iGroundTicks > RoundFloat(0.5/GetTickInterval())))) // beautiful
@@ -3574,7 +3574,7 @@ void StartStageTimer(int client, int track, int stage, bool force, bool first)
 			int iSpeedLimitFlags;
 			int iZoneStage;
 			Shavit_InsideZoneStage(client, iZoneStage, iSpeedLimitFlags);
-			bool bDoPreStrafeCheck = (iSpeedLimitFlags & ZSLF_NoVerticalSpeed) > 0 || !(gA_Timers[client].bStageTimerEnabled || iSpeedLimitFlags & (ZSLF_LimitSpeed|ZSLF_ReduceSpeed) == 0);
+			bool bDoPreStrafeCheck = (iSpeedLimitFlags & ZSLF_NoVerticalSpeed) > 0 || !(gA_Timers[client].bStageTimerEnabled || (iSpeedLimitFlags & (ZSLF_LimitSpeed|ZSLF_ReduceSpeed)) == 0);
 
 			if (force || !bDoPreStrafeCheck || ((fSpeed[2] == 0.0 && curVel <= fLimit) && gA_Timers[client].bOnGround &&
 			  	(curVel <= ClientMaxPrestrafe(client) || gA_Timers[client].iGroundTicks > RoundFloat(0.5/GetTickInterval())))) // beautiful
@@ -4198,11 +4198,11 @@ public void CheckClientStartVelocity(int client, int track, int stage, int style
 		bool bZoneLimited;
 		if(gCV_PrestrafeZone.IntValue == 2)
 		{
-			bZoneLimited = gA_Timers[client].bOnlyStageMode || (iSpeedLimitFlags & (ZSLF_LimitSpeed|ZSLF_ReduceSpeed) == 0);
+			bZoneLimited = gA_Timers[client].bOnlyStageMode || ((iSpeedLimitFlags & (ZSLF_LimitSpeed|ZSLF_ReduceSpeed)) == 0);
 		}
 		else if(gCV_PrestrafeZone.IntValue == 3)
 		{
-			bZoneLimited = !((iSpeedLimitFlags & ZSLF_NoVerticalSpeed) > 0 && (iSpeedLimitFlags & (ZSLF_LimitSpeed|ZSLF_ReduceSpeed) > 0));
+			bZoneLimited = !((iSpeedLimitFlags & ZSLF_NoVerticalSpeed) > 0 && ((iSpeedLimitFlags & (ZSLF_LimitSpeed|ZSLF_ReduceSpeed)) > 0));
 		}
 		else
 		{
